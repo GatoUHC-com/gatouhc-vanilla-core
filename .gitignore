@@ -1,0 +1,15 @@
+﻿target/
+build/
+.gradle/
+node_modules/
+dist/
+.next/
+*.jar
+*.class
+*.log
+.env
+.env.*
+*.pem
+*.key
+.idea/
+.vscode/
