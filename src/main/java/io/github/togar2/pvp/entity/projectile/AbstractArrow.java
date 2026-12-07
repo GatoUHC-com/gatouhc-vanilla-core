@@ -146,7 +146,9 @@ public abstract class AbstractArrow extends CustomEntityProjectile {
 
     @Override
     protected boolean canHit(Entity entity) {
-        return (super.canHit(entity) || entity instanceof CrystalEntity) && !piercingIgnore.contains(entity.getEntityId());
+        return (super.canHit(entity) || entity instanceof CrystalEntity
+                || entity.getEntityType() == EntityType.TNT_MINECART)
+                && !piercingIgnore.contains(entity.getEntityId());
     }
 
     @Override
@@ -197,6 +199,24 @@ public abstract class AbstractArrow extends CustomEntityProjectile {
 
                 return false;
             }
+        }
+
+        if (entity.getEntityType() == EntityType.TNT_MINECART) {
+            // 1:1 Vanilla: NUR brennende Pfeile (Flame-Bogen / durch Feuer oder Lava geschossen) sprengen TNT Minecarts!
+            if (isOnFire()) {
+                net.kryven.duels.combat.VanillaReimplFeatures.detonateTntMinecart(entity, shooter, true);
+                return true;
+            }
+            // Normaler (nicht brennender) Pfeil zerstoert das Minecart ohne Explosion und droppt es
+            var inst = entity.getInstance();
+            var ep = entity.getPosition();
+            entity.remove();
+            if (inst != null) {
+                var drop = new net.minestom.server.entity.ItemEntity(net.minestom.server.item.ItemStack.of(net.minestom.server.item.Material.TNT_MINECART));
+                drop.setPickupDelay(10, net.minestom.server.utils.time.TimeUnit.SERVER_TICK);
+                drop.setInstance(inst, ep.add(0, 0.2, 0));
+            }
+            return true;
         }
 
         if (!(entity instanceof LivingEntity living)) return false;

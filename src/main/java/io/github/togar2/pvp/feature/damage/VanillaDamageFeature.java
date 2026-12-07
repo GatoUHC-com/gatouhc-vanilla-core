@@ -229,7 +229,6 @@ public class VanillaDamageFeature implements DamageFeature, RegistrableFeature {
         }
 
         if (fullyBlocked) {
-            if (hurtSoundAndAnimation) this.playHurtSound(entity, sound);
             event.setCancelled(true);
             return;
         }

@@ -127,6 +127,7 @@ public abstract class FlowableFluid extends Fluid {
 	}
 
 	private boolean canPassTrough(BlockFace face, FluidState from, FluidState to) {
+		if (to.block().compare(Block.COBWEB)) return this instanceof WaterFluid;
 		// Check if both block faces merged occupy the whole square
 		return !from.block().collisionShape().isOccluded(to.block().collisionShape(), face);
 	}
@@ -227,8 +228,8 @@ public abstract class FlowableFluid extends Fluid {
 	 */
 	private boolean canHoldFluid(Block block) {
 		if (MinestomFluids.getWaterlog(block) != null) return true;
-		// Vanilla: Wasser und Lava zerstoeren Spinnweben (Cobwebs), obwohl Cobweb in BLOCKS_MOTION steht
-		if (block.compare(Block.COBWEB)) return true;
+		// NUR Wasser zerstoert Cobwebs beim Hineinfliessen — Lava darf Cobwebs NICHT ersetzen!
+		if (block.compare(Block.COBWEB)) return this instanceof WaterFluid;
 		if (BLOCKS_MOTION.contains(block.registryKey())) return false;
 
 		Registry<Block> registry = MinecraftServer.process().blocks();
@@ -299,6 +300,17 @@ public abstract class FlowableFluid extends Fluid {
 					// Event has been cancelled
 					return;
 				}
+			}
+
+			if (currentBlock.compare(Block.COBWEB)) {
+				if (!newState.isWater()) return;
+				instance.setBlock(point, newState.block());
+				var drop = new net.minestom.server.entity.ItemEntity(
+						net.minestom.server.item.ItemStack.of(net.minestom.server.item.Material.STRING));
+				drop.setPickupDelay(10, net.minestom.server.utils.time.TimeUnit.SERVER_TICK);
+				drop.setInstance(instance, point.add(0.5, 0.3, 0.5));
+				MinestomFluids.scheduleTick(instance, point, newState);
+				return;
 			}
 
 			instance.placeBlock(new BlockHandler.Placement(newState.block(), currentBlock, instance, point));

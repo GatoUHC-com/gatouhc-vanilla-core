@@ -178,13 +178,17 @@ public class VanillaBlockFeature implements BlockFeature {
     }
 
     private double getBlockingAngle(LivingEntity entity, Damage damage) {
-        if (damage.getSource() == null) return Math.PI;
+        net.minestom.server.coordinate.Point sourcePos = damage.getSource() != null
+                ? damage.getSource().getPosition()
+                : damage.getSourcePosition();
+        if (sourcePos == null) return Math.PI;
 
-        var attackerPos = damage.getSource().getPosition();
         var entityPos = entity.getPosition();
         var yaw = Math.toRadians(entityPos.yaw());
         var entityRotation = new Vec(-Math.sin(yaw), 0.0, Math.cos(yaw));
-        var attackerDirection = attackerPos.asVec().sub(entityPos.asVec()).withY(0).normalize();
+        var diff = sourcePos.asVec().sub(entityPos.asVec()).withY(0);
+        if (diff.lengthSquared() < 1.0e-6) return 0.0;
+        var attackerDirection = diff.normalize();
         var dotProduct = Math.clamp(attackerDirection.dot(entityRotation), -1.0, 1.0);
 
         return Math.acos(dotProduct);
@@ -194,12 +198,8 @@ public class VanillaBlockFeature implements BlockFeature {
         var entityPos = entity.getPosition();
         var attackerPos = attacker.getPosition();
 
-        var blockerStrength = (float) (BLOCK_KNOCKBACK * (1.0 - entity.getAttributeValue(Attribute.KNOCKBACK_RESISTANCE)));
-        entity.takeKnockback(blockerStrength,
-                entityPos.x() - attackerPos.x(),
-                entityPos.z() - attackerPos.z()
-        );
-
+        // Echtes Vanilla 1.21 Verhalten: Der blockende Spieler bekommt KEINEN Knockback (insbesondere nicht
+        // nach vorne durchs Schild!). Nur der Angreifer erhaelt optional leichten Rueckstoss weg vom Schild.
         if (applyKnockback) {
             attacker.takeKnockback(BLOCK_KNOCKBACK,
                     entityPos.x() - attackerPos.x(),
